@@ -1,11 +1,13 @@
-# 本地课程资料和下载包
-/Code/
+# 本地课程资料和下载包（保留完整项目）
+/Code/*
+!/Code/完整项目/
 /*.rar
 
 # 本地配置与生成文件
 .env
 .env.*
 !.env.example
+!/Code/完整项目/agent-service/.env
 .venv/
 node_modules/
 __pycache__/
