@@ -1,0 +1,14 @@
+# 本地课程资料和下载包
+/Code/
+/*.rar
+
+# 本地配置与生成文件
+.env
+.env.*
+!.env.example
+.venv/
+node_modules/
+__pycache__/
+*.pyc
+.idea/
+dist/
