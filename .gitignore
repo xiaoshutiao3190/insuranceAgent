@@ -1,6 +1,7 @@
-# 本地课程资料和下载包（保留完整项目）
+# 课程资料目录：保留课前代码和完整项目
 /Code/*
 !/Code/完整项目/
+!/Code/课前代码/
 /*.rar
 
 # 本地配置与生成文件
@@ -9,8 +10,11 @@
 !.env.example
 !/Code/完整项目/agent-service/.env
 .venv/
-node_modules/
-__pycache__/
+**/.venv/
+**/node_modules/
+**/__pycache__/
 *.pyc
-.idea/
-dist/
+*.pyo
+**/.idea/
+**/dist/
+*.tsbuildinfo
