@@ -1,4 +1,5 @@
 import type {
+  ChatDecision,
   ChatHistory,
   ChatThread,
   InsuranceCategory,
@@ -147,7 +148,7 @@ export async function deleteChatThread(userId: number, threadId: string): Promis
 export async function streamChat(
   userId: number,
   threadId: string,
-  input: { message?: string; decision?: Record<string, unknown> },
+  input: { message: string } | { decision: ChatDecision },
   handlers: {
     onMessage: (chunk: string) => void;
     onAdditionalInfo?: (info: unknown) => void;
@@ -226,8 +227,10 @@ function parseInterrupt(data: string): PlanInterrupt | null {
   const value = Array.isArray(parsed) ? parsed[0] : parsed;
   if (!value || typeof value !== 'object') return null;
   const candidate = value as Partial<PlanInterrupt>;
-  if (!('plan' in candidate) || typeof candidate.confirm_info !== 'string') return null;
+  if (typeof candidate.interrupt_id !== 'string'
+    || !('plan' in candidate) || typeof candidate.confirm_info !== 'string') return null;
   return {
+    interrupt_id: candidate.interrupt_id,
     plan: candidate.plan,
     confirm_info: candidate.confirm_info,
     action: Array.isArray(candidate.action)

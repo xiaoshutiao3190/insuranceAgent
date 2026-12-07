@@ -4,6 +4,7 @@ from langchain_core.messages import HumanMessage, AIMessage
 from langgraph.graph.state import CompiledStateGraph
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.insurance_plan.schemas import InsurancePlanInterrupt
 from .exceptions import ChatThreadNotFound
 from .repository import ChatThreadRepository
 from .models import ChatThread
@@ -82,5 +83,6 @@ class ChatThreadService:
 
         return ChatHistoryResponse(
             thread_id = thread_id,
-            messages = messages
+            messages = messages,
+            interrupt = InsurancePlanInterrupt.from_snapshot(state_snapshot),
         )

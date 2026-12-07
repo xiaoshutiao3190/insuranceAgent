@@ -2,6 +2,7 @@ from datetime import datetime
 from uuid import UUID
 
 from pydantic import Field, field_validator, BaseModel
+from app.modules.insurance_plan.schemas import InsurancePlanInterrupt
 
 
 class ChatThreadCreate(BaseModel):
@@ -37,3 +38,4 @@ class ChatHistoryResponse(BaseModel):
 
     thread_id: UUID
     messages: list[ChatMessageResponse]
+    interrupt: InsurancePlanInterrupt | None = None

@@ -48,10 +48,17 @@ export interface ChatHistory {
 }
 
 export interface PlanInterrupt {
+  interrupt_id: string;
   plan: unknown;
   confirm_info: string;
   action: Array<'approve' | 'reject'>;
 }
+
+export type ChatDecision = {
+  interrupt_id: string;
+  action: 'approve' | 'reject';
+  reject_reason?: string;
+};
 
 export interface ClauseSource {
   source_id: string;

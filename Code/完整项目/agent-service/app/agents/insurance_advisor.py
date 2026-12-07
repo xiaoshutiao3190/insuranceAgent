@@ -4,7 +4,7 @@ from langgraph.graph.state import CompiledStateGraph
 
 from app.core.config import settings
 from app.core.logging import get_logger
-from .tools import query_candidate_products, retrieve_insurance_clause
+from .tools import query_candidate_products, retrieve_insurance_clause, save_insurance_plan
 
 logger = get_logger(__name__)
 
@@ -13,6 +13,8 @@ SYSTEM_PROMPT = """
 你需要使用专业、准确、容易理解的语言回答用户的保险问题。
 当信息不足时，应先向用户追问，不要编造保险产品或保障内容。
 当用户询问保险条款问题时，必须调用工具查询条款，然后根据条款回答，不能自己编造。
+当用户要求生成或保存保险方案时，先查询候选产品，再用返回的产品 ID 生成一份方案，并调用保存工具展示确认卡片。
+只有保存工具返回 saved 才告知用户已保存。如果用户取消，回应取消原因，等待用户提出新的方案需求。
 """
 
 
@@ -28,7 +30,7 @@ async def init_insurance_advisor() -> CompiledStateGraph:
     # 2.创建Agent，绑定model、tools、Checkpointer
     agent = create_agent(
         model=model,
-        tools=[query_candidate_products, retrieve_insurance_clause],
+        tools=[query_candidate_products, retrieve_insurance_clause, save_insurance_plan],
         checkpointer=True,
         system_prompt=SYSTEM_PROMPT
     )

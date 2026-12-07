@@ -1,12 +1,19 @@
 from decimal import Decimal
+from uuid import NAMESPACE_URL, uuid5
 
-from langchain.tools import tool
+from langchain.tools import ToolRuntime, tool
+from langgraph.types import interrupt
 from fastapi.encoders import jsonable_encoder
 
 from app.infra.database import AsyncSessionFactory
+from app.modules.insurance_plan.schemas import (
+    InsurancePlanConfirmation,
+    InsurancePlanCreate,
+    InsurancePlanItemCreate,
+)
+from app.modules.insurance_plan.service import InsurancePlanService
 from app.modules.product.models import Product
 from app.modules.product.service import ProductService
-from app.rag.models import ParentChunk
 
 
 @tool
@@ -52,6 +59,7 @@ async def retrieve_insurance_clause(
 
     # 1.导入Retriever
     from app.rag import retriever
+    from app.rag.models import ParentChunk
 
     # 2.检索
     chunks: list[ParentChunk] = await retriever.retrieve(query, k, product_id)
@@ -63,3 +71,38 @@ async def retrieve_insurance_clause(
     ]
 
     return results
+
+
+@tool(args_schema=InsurancePlanCreate)
+async def save_insurance_plan(
+    plan_name: str,
+    items: list[InsurancePlanItemCreate],
+    runtime: ToolRuntime,
+    summary: str | None = None,
+    insured_profile: dict | None = None,
+):
+    """展示保险方案供用户确认，确认后保存。
+
+    先查询候选产品，再使用查询结果中的真实产品 ID 组装方案。每款产品只添加一次。
+    """
+    plan = InsurancePlanCreate(
+        plan_name=plan_name,
+        items=items,
+        summary=summary,
+        insured_profile=insured_profile or {},
+    )
+    async with AsyncSessionFactory() as session:
+        preview = await InsurancePlanService(session).preview(plan)
+    if preview is None:
+        return {"status": "invalid_product", "message": "方案中的产品不存在，请重新查询候选产品。"}
+
+    confirmation = InsurancePlanConfirmation(plan=preview)
+    decision = interrupt(confirmation.model_dump(mode="json"))
+    if decision["action"] == "reject":
+        return {"status": "rejected", "reason": decision.get("reject_reason")}
+
+    config = runtime.config["configurable"]
+    plan_id = uuid5(NAMESPACE_URL, f"insurance-plan:{config['thread_id']}:{runtime.tool_call_id}")
+    async with AsyncSessionFactory() as session:
+        await InsurancePlanService(session).add(plan_id, config["user_id"], plan)
+    return {"status": "saved", "plan_id": str(plan_id), "plan_name": plan.plan_name}

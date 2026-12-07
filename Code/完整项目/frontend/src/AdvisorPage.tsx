@@ -225,7 +225,7 @@ export function AdvisorPage({ session, onBack, onSessionExpired, onApplyProduct 
 
   async function sendMessage() {
     const content = input.trim();
-    if (!content || sending) return;
+    if (!content || sending || pendingInterrupt) return;
     setInput('');
     setSending(true);
     setError(null);
@@ -265,11 +265,12 @@ export function AdvisorPage({ session, onBack, onSessionExpired, onApplyProduct 
   }
 
   async function submitDecision(action: 'approve' | 'reject', reason?: string) {
-    if (!activeThreadId || sending) return;
-    const decision =
-      action === 'approve'
-        ? { action: 'approve' }
-        : { action: 'reject', reject_reason: reason?.trim() || '用户未填写原因' };
+    if (!activeThreadId || sending || !pendingInterrupt) return;
+    const decision = {
+      interrupt_id: pendingInterrupt.interrupt_id,
+      action,
+      reject_reason: action === 'reject' ? reason?.trim() || '用户未填写原因' : undefined,
+    };
     setPendingInterrupt(null);
     setSending(true);
     setError(null);
@@ -295,8 +296,9 @@ export function AdvisorPage({ session, onBack, onSessionExpired, onApplyProduct 
         onSessionExpired();
         return;
       }
-      setError(reason instanceof Error ? reason.message : '操作提交失败');
       removeEmptyAssistantMessage();
+      await loadMessages(activeThreadId);
+      setError(reason instanceof Error ? reason.message : '操作提交失败');
     } finally {
       setSending(false);
     }
@@ -434,7 +436,7 @@ export function AdvisorPage({ session, onBack, onSessionExpired, onApplyProduct 
               value={input}
               autoSize={{ minRows: 1, maxRows: 4 }}
               placeholder="描述你的保险需求，例如：30岁，有医保，预算每年3000元，想配置医疗险和重疾险"
-              disabled={sending}
+              disabled={sending || pendingInterrupt !== null}
               onChange={(event) => setInput(event.target.value)}
               onPressEnter={(event) => {
                 if (!event.shiftKey) {
@@ -443,7 +445,7 @@ export function AdvisorPage({ session, onBack, onSessionExpired, onApplyProduct 
                 }
               }}
             />
-            <Button type="primary" icon={<SendOutlined />} loading={sending} onClick={() => void sendMessage()}>
+            <Button type="primary" icon={<SendOutlined />} loading={sending} disabled={pendingInterrupt !== null} onClick={() => void sendMessage()}>
               发送
             </Button>
           </div>
